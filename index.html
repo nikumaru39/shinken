@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>神経衰弱</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 20px rgba(100, 200, 255, 0.6);
+      letter-spacing: 0.1em;
+    }
+
+    .info-bar {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+      color: #a0c4ff;
+    }
+
+    .info-bar span strong {
+      color: #fff;
+      font-size: 1.2rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(6, 90px);
+      grid-template-rows: repeat(6, 90px);
+      gap: 10px;
+    }
+
+    .card {
+      width: 90px;
+      height: 90px;
+      perspective: 600px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.4s ease;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card.matched {
+      animation: matchPop 0.4s ease forwards;
+    }
+
+    @keyframes matchPop {
+      0%   { transform: scale(1); opacity: 1; }
+      50%  { transform: scale(1.2); opacity: 0.6; }
+      100% { transform: scale(0); opacity: 0; pointer-events: none; }
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #2d6a8f, #1e4f7b);
+      border: 2px solid rgba(100, 180, 255, 0.4);
+      font-size: 2rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+
+    .card-back::after {
+      content: '🎴';
+      font-size: 2.2rem;
+      opacity: 0.8;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #fff8f0, #ffecd2);
+      transform: rotateY(180deg);
+      font-size: 3rem;
+      border: 2px solid rgba(255, 200, 100, 0.6);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .card:not(.flipped):not(.matched):hover .card-inner {
+      transform: rotateY(10deg);
+    }
+
+    .btn {
+      margin-top: 1.5rem;
+      padding: 0.7rem 2.5rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: #1a1a2e;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(79, 172, 254, 0.5);
+      letter-spacing: 0.05em;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(79, 172, 254, 0.7);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    /* クリア画面 */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1rem;
+      z-index: 100;
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.show { display: flex; }
+
+    .clear-box {
+      background: linear-gradient(135deg, #1e4f7b, #0f3460);
+      border: 2px solid rgba(100, 200, 255, 0.5);
+      border-radius: 20px;
+      padding: 2.5rem 3rem;
+      text-align: center;
+      animation: popIn 0.4s ease;
+      box-shadow: 0 0 60px rgba(79, 172, 254, 0.4);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .clear-box h2 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 20px rgba(100, 200, 255, 0.8);
+    }
+
+    .clear-box p {
+      font-size: 1.1rem;
+      color: #a0c4ff;
+      margin-bottom: 1.5rem;
+    }
+
+    .stars {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🃏 神経衰弱</h1>
+
+<div class="info-bar">
+  <span>手数: <strong id="moves">0</strong></span>
+  <span>残りペア: <strong id="pairs-left">18</strong></span>
+  <span>時間: <strong id="timer">0</strong>秒</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<button class="btn" onclick="initGame()">リセット</button>
+
+<div class="overlay" id="overlay">
+  <div class="clear-box">
+    <div class="stars" id="stars"></div>
+    <h2>🎉 クリア！</h2>
+    <p id="result-text"></p>
+    <button class="btn" onclick="restartFromOverlay()">もう一度</button>
+  </div>
+</div>
+
+<script>
+  const ANIMALS = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐸','🐵','🐔','🐧','🐦','🦆','🦉'];
+  // 18種類 × 2枚 = 36枚 (6×6グリッド)
+
+  let cards = [];
+  let flipped = [];
+  let matched = 0;
+  let moves = 0;
+  let locked = false;
+  let timerInterval = null;
+  let seconds = 0;
+  let totalPairs = ANIMALS.length;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initGame() {
+    clearInterval(timerInterval);
+    seconds = 0;
+    moves = 0;
+    matched = 0;
+    flipped = [];
+    locked = false;
+
+    document.getElementById('moves').textContent = 0;
+    document.getElementById('pairs-left').textContent = totalPairs;
+    document.getElementById('timer').textContent = 0;
+    document.getElementById('overlay').classList.remove('show');
+
+    const deck = shuffle([...ANIMALS, ...ANIMALS]);
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    cards = deck.map((emoji, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.emoji = emoji;
+      card.dataset.idx = idx;
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="card-back"></div>
+          <div class="card-front">${emoji}</div>
+        </div>`;
+      card.addEventListener('click', () => onCardClick(card));
+      grid.appendChild(card);
+      return card;
+    });
+
+    // タイマー開始（最初のクリック時に開始）
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      seconds++;
+      document.getElementById('timer').textContent = seconds;
+    }, 1000);
+  }
+
+  function onCardClick(card) {
+    if (locked) return;
+    if (card.classList.contains('flipped')) return;
+    if (card.classList.contains('matched')) return;
+
+    // 最初のクリックでタイマー開始
+    if (moves === 0 && flipped.length === 0) startTimer();
+
+    card.classList.add('flipped');
+    flipped.push(card);
+
+    if (flipped.length === 2) {
+      moves++;
+      document.getElementById('moves').textContent = moves;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    locked = true;
+    const [a, b] = flipped;
+
+    if (a.dataset.emoji === b.dataset.emoji) {
+      // マッチ
+      setTimeout(() => {
+        a.classList.add('matched');
+        b.classList.add('matched');
+        matched++;
+        document.getElementById('pairs-left').textContent = totalPairs - matched;
+        flipped = [];
+        locked = false;
+        if (matched === totalPairs) showClear();
+      }, 400);
+    } else {
+      // ミスマッチ
+      setTimeout(() => {
+        a.classList.remove('flipped');
+        b.classList.remove('flipped');
+        flipped = [];
+        locked = false;
+      }, 900);
+    }
+  }
+
+  function showClear() {
+    clearInterval(timerInterval);
+
+    // 星評価
+    let stars = '';
+    if (moves <= totalPairs + 5) stars = '⭐⭐⭐';
+    else if (moves <= totalPairs + 15) stars = '⭐⭐';
+    else stars = '⭐';
+
+    document.getElementById('stars').textContent = stars;
+    document.getElementById('result-text').textContent =
+      `${moves}手 / ${seconds}秒でクリア！`;
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function restartFromOverlay() {
+    document.getElementById('overlay').classList.remove('show');
+    initGame();
+  }
+
+  initGame();
+</script>
+</body>
+</html>
